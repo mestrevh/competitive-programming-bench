@@ -126,6 +126,7 @@
 % % % % % % % % % % % % % % % % % % % % % % % % % % % % % %
 \renewcommand{\baselinestretch}{1.5} 
 \def\folhaDeRosto{%
+	\pagenumbering{arabic}
 	\thispagestyle{empty}
 	
 	\begin{center}
@@ -135,12 +136,13 @@
 
 \vfill	
 
-{\textbf{\large\MakeUppercase\@docTitle}}
+{\textbf{\MakeUppercase\@docTitle}}
 
 \vspace{2cm}
 
 \hspace{.45\textwidth}
 \begin{minipage}{.5\textwidth}
+\begin{singlespace}\footnotesize
 	{\ifthenelse{\@docType=1}{Trabalho de Conclusão de Curso}{
 	 \ifthenelse{\@docType=2}{Proposta de Dissertação de Mestrado submetida}{
 	 \ifthenelse{\@docType=3}{Dissertação de Mestrado submetida}{
@@ -153,34 +155,22 @@
 	 \ifthenelse{\@docType=4}{Doutor em Informática}{
 	 \ifthenelse{\@docType=5}{Doutor em Informática}{
 	 E R R O R}}}}}}.
+\end{singlespace}
 \end{minipage}%
 
 \vspace*{\fill}
 
-{\large\@author}\vspace{1cm}
+{\@author}\vspace{1cm}
 
 {\textit{\textbf{Orientador: \@tituloOrientador~\@orientador}}}
 
 %\myifnotempty{\@coorientador}{\textit{\textbf{Co-advisor: \@tituloCoorientador~\@coorientador}}}
 
-\vspace{1cm}
-
-\myifnotempty{\@memberA\@memberB\@memberC\@memberD\@memberE}{%
-\textbf{Banca Avaliadora:}
-
-\vspace{5mm}
-\begin{tabular}{lr}
-\myifnotempty{\@memberA}{\@memberA&\@filiationA\\}
-\myifnotempty{\@memberB}{\@memberB&\@filiationB\\}
-\myifnotempty{\@memberC}{\@memberC&\@filiationC\\}
-\myifnotempty{\@memberD}{\@memberD&\@filiationD\\}
-\myifnotempty{\@memberE}{\@memberE&\@filiationE}
-\end{tabular}}
 \vfill
 
-{\large\@setLocation}
+{\@setLocation}
 
-{\large \@dataExtenso}
+{\@dataExtenso}
 
 \end{center}
 	
@@ -197,7 +187,7 @@
 	
 	\vfill	
 	
-	{\bfseries\large\MakeUppercase\@docTitle}
+	{\bfseries\MakeUppercase\@docTitle}
 	
 	\vspace{1cm}
 	
@@ -205,6 +195,7 @@
 	
 	%\hspace{.45\textwidth}
 	\begin{minipage}{.8\textwidth}
+	\begin{singlespace}\footnotesize
 		{\ifthenelse{\@docType=1}{Trabalho de Conclusão de Curso}{
 	 \ifthenelse{\@docType=2}{Proposta de Dissertação de Mestrado submetida}{
 	 \ifthenelse{\@docType=3}{Dissertação de Mestrado submetida}{
@@ -217,6 +208,7 @@
 	 \ifthenelse{\@docType=4}{Doutor em Informática}{
 	 \ifthenelse{\@docType=5}{Doutor em Informática}{
 	 E R R O R}}}}}}.
+	\end{singlespace}
 	\end{minipage}%
 	\vspace*{\fill}
 	
