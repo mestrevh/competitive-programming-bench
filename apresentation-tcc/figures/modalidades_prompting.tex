@@ -1,0 +1,56 @@
+% Diagrama conceitual (estilo ufal-presentation-tesis):
+% (esq.) Três modalidades de entrada visual e (dir.) Três estratégias de prompting
+\begin{tikzpicture}[
+  x=1cm, y=1cm, font=\sffamily\scriptsize,
+  painel/.style={rounded corners=7pt, line width=0.75pt, draw=black!30},
+  titulo/.style={anchor=west, font=\rmfamily\bfseries\small, inner sep=0pt},
+  badge/.style={circle, fill=maincolor, text=white, font=\rmfamily\bfseries\scriptsize, minimum size=4.6mm, inner sep=0pt},
+  box/.style={rounded corners=3pt, line width=0.65pt, align=left, inner sep=4pt, fill=white},
+  stepbox/.style={rounded corners=2.5pt, line width=0.6pt, draw=vLaranja!80!black, fill=vLaranja!14, align=center, inner sep=3pt, font=\sffamily\tiny\bfseries},
+  arr/.style={-{Latex[length=1.7mm]}, line width=0.7pt, black!70}
+]
+% --- Painel Esquerdo: Modalidades Visuais ---
+\path[painel, fill=vAzul!7] (0, 0) rectangle (6.25, -5.25);
+\node[badge] at (0.42, -0.42) {A};
+\node[titulo] at (0.80, -0.42) {Modalidades Visuais (PP2)};
+
+\node[box, draw=vAzul!80!black, text width=5.45cm] (m1) at (3.125, -1.40) {%
+  {\color{vAzul!85!black}\bfseries\faFile\ \ \modalidade{text} (Texto puro)}\\
+  Apenas o enunciado textual com marcador \texttt{[1.png]}, sem anexar a figura.%
+};
+\node[box, draw=vLaranja!85!black, text width=5.45cm] (m2) at (3.125, -2.85) {%
+  {\color{vLaranja!85!black}\bfseries\faImage\ \ \modalidade{img} (Imagem Base64)}\\
+  Enunciado + imagem codificada em Base64 anexada (\texttt{image\_url}) à API multimodal.%
+};
+\node[box, draw=vTeal!85!black, text width=5.45cm] (m3) at (3.125, -4.30) {%
+  {\color{vTeal!85!black}\bfseries\faAlignLeft\ \ \modalidade{description} (Descrição estruturada)}\\
+  Substitui o marcador \texttt{[1.png]} por descrição textual detalhada da figura.%
+};
+
+% --- Painel Direito: Engenharia de Prompt ---
+\path[painel, fill=vTeal!7] (6.65, 0) rectangle (13.60, -5.25);
+\node[badge, fill=vTeal!85!black] at (7.07, -0.42) {B};
+\node[titulo] at (7.45, -0.42) {Estratégias de \textit{Prompting} (PP4)};
+
+\node[box, draw=vAzul!80!black, text width=6.15cm] (p1) at (10.125, -1.28) {%
+  {\color{vAzul!85!black}\bfseries\faBolt\ \ \textit{Zero-Shot}} (\promptname{zero\_shot.txt})\\
+  Persona + enunciado + regra de saída em bloco único, sem exemplos prévios.%
+};
+\node[box, draw=vTeal!85!black, text width=6.15cm] (p2) at (10.125, -2.52) {%
+  {\color{vTeal!85!black}\bfseries\faListOl\ \ \textit{Few-Shot}} (\promptname{few\_shot\_c.txt})\\
+  3 exemplos canônicos em \linguagem{C} ancorando E/S padrão, \texttt{long long} e indexação 1-based.%
+};
+\node[box, draw=vLaranja!85!black, text width=6.15cm] (p3) at (10.125, -4.15) {%
+  {\color{vLaranja!85!black}\bfseries\faSitemap\ \ \textit{Chain-of-Thought} de Pólya} (\promptname{cot\_polya.txt})\\[4pt]
+  \hspace*{1pt}%
+  \tikz[baseline=-0.5ex]{
+    \node[stepbox, minimum width=1.22cm, minimum height=0.82cm] (s1) at (0,0) {1. Com-\\preensão};
+    \node[stepbox, minimum width=1.22cm, minimum height=0.82cm] (s2) at (1.56,0) {2. Plane-\\jamento};
+    \node[stepbox, minimum width=1.22cm, minimum height=0.82cm] (s3) at (3.12,0) {3. Codi-\\ficação};
+    \node[stepbox, minimum width=1.12cm, minimum height=0.82cm] (s4) at (4.63,0) {4. Teste\\(Retrosp.)};
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
+  }%
+};
+\end{tikzpicture}

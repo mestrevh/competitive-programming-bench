@@ -1,0 +1,32 @@
+% Diagrama da proposta futura: sistema multiagente guiado pela Metodologia de Pólya
+\begin{tikzpicture}[
+  x=1cm, y=1cm, font=\sffamily\scriptsize,
+  agent/.style={rounded corners=4pt, line width=0.8pt, align=center, inner sep=4.5pt, minimum width=4.6cm},
+  arr/.style={-{Latex[length=2mm]}, line width=0.85pt, black!75},
+  backarr/.style={-{Latex[length=2mm]}, line width=0.85pt, dashed, vVermelho!85!black}
+]
+\node[agent, draw=vAzul!85!black, fill=vAzul!12] (a1) at (0, 0) {%
+  {\bfseries\color{vAzul!85!black}\faSearch\ \ Agente 1 · Compreensão}\\
+  {\tiny Requisitos, casos de borda, tipos e limites}%
+};
+\node[agent, draw=vRoxo!85!black, fill=vRoxo!12] (a2) at (0, -1.25) {%
+  {\bfseries\color{vRoxo!85!black}\faProjectDiagram\ \ Agente 2 · Planejamento}\\
+  {\tiny Estratégia algorítmica e complexidade $\bigo{\cdot}$}%
+};
+\node[agent, draw=vTeal!85!black, fill=vTeal!12] (a3) at (0, -2.50) {%
+  {\bfseries\color{vTeal!85!black}\faCode\ \ Agente 3 · Codificação}\\
+  {\tiny Implementação limpa na linguagem-alvo}%
+};
+\node[agent, draw=vVerde!85!black, fill=vVerde!14] (a4) at (0, -3.75) {%
+  {\bfseries\color{vVerde!80!black}\faGavel\ \ Agente 4 · Teste \& Juiz}\\
+  {\tiny Execução em casos de teste e diagnóstico}%
+};
+
+\draw[arr] (a1) -- (a2);
+\draw[arr] (a2) -- (a3);
+\draw[arr] (a3) -- (a4);
+
+% Laço de autocorreção iterativa
+\draw[backarr] (a4.east) -- ++(0.75,0) |- node[pos=0.25, right, align=left, font=\sffamily\tiny\bfseries, text=vVermelho!85!black] {Falha\\(\veredito{WA}/\veredito{CE}/\veredito{TLE})\\autocorreção} (a2.east);
+\draw[backarr] (a4.east) ++(0.75,0) |- (a3.east);
+\end{tikzpicture}

@@ -1,0 +1,716 @@
+% !TeX program = xelatex
+\documentclass[9pt]{beamer}
+\usepackage[szu,pt]{collegebeamer}
+
+% `fontspec` (usado abaixo para a fonte monoespaçada \cascadia do e-mail do autor)
+% só funciona sob XeTeX/LuaTeX e gera erro fatal sob pdfTeX. Mantém-se a definição
+% condicional para compatibilidade com XeLaTeX, LuaLaTeX e pdfLaTeX.
+\usepackage{iftex}
+\ifxetex
+    \usepackage{fontspec}
+    \IfFontExistsTF{Cascadia Code}
+        {\newfontfamily\cascadia{Cascadia Code}}
+        {\newfontfamily\cascadia{DejaVu Sans Mono}}
+\else
+    \ifluatex
+        \usepackage{fontspec}
+        \IfFontExistsTF{Cascadia Code}
+            {\newfontfamily\cascadia{Cascadia Code}}
+            {\newfontfamily\cascadia{DejaVu Sans Mono}}
+    \else
+        \usepackage[utf8]{inputenc}
+        \usepackage[T1]{fontenc}
+        \newcommand{\cascadia}{\ttfamily}
+    \fi
+\fi
+\usepackage[brazilian]{babel}
+
+% paleta, cores dos vereditos e macros compartilhadas com o TCC
+\input{palette}
+
+% cartões claros na cor do tema (perguntas de pesquisa, lacunas, auditoria/comparação)
+\usepackage{fvextra}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+\newtcolorbox{rqcard}[1]{enhanced, colback=maincolor!7, colframe=maincolor!7, boxrule=0pt, arc=3pt,
+  left=29pt, right=7pt, top=1.8pt, bottom=1.8pt, before skip=0pt, after skip=1.8pt,
+  fontupper=\scriptsize\raggedright\color{black!82},
+  overlay={\node[circle, fill=maincolor, text=white, font=\bfseries\scriptsize, minimum size=17.5pt, inner sep=0pt]
+           at ([xshift=14.5pt]frame.west) {#1};}}
+\newtcolorbox{gapcard}[2][maincolor]{enhanced, colback=#1!7, colframe=#1!7, boxrule=0pt, arc=3pt,
+  borderline north={2.5pt}{0pt}{#1}, left=7pt, right=7pt, top=4.5pt, bottom=4.5pt, equal height group=gaps,
+  fontupper=\footnotesize\raggedright\color{black!82},
+  title={#2}, attach title to upper={\par\vskip2.5pt}, fonttitle=\bfseries\small\color{#1}}
+\newtcolorbox{quotecard}[2][maincolor]{enhanced, colback=#1!7, colframe=#1!7, boxrule=0pt, arc=3pt,
+  borderline north={2.5pt}{0pt}{#1}, left=6pt, right=6pt, top=3.5pt, bottom=3.5pt, equal height group=quotes,
+  fontupper=\scriptsize\raggedright\color{black!82},
+  title={#2}, attach title to upper={\par\vskip2pt}, fonttitle=\bfseries\footnotesize\color{#1}}
+
+% biblatex: referências da apresentação adaptadas de article-tcc/Ref/Referencias.bib
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{referencias.bib}
+
+\definecolor{hrefcol}{RGB}{55, 50, 204}
+
+% metadados da capa
+\title{%
+{\large\color{blue!60!black}\textbf{Ciência da Computação}}\\[0.6em]
+Avaliação Experimental de Modelos\\
+de Linguagem de Grande Porte na\\
+Resolução de Problemas de Programação\\
+da Olimpíada Brasileira de Informática
+}
+% o modelo da página de título acrescenta "\\" após \insertsubtitle; usa-se espaço fino
+\subtitle{\,}
+
+\author{
+Victor Hugo Silva Ângelo\\
+{\footnotesize\cascadia\href{mailto:vhsa@ic.ufal.br}{vhsa@ic.ufal.br}}\\[3pt]
+{\scriptsize Orientador: Prof. Dr. Evandro de Barros Costa}}
+
+\date{
+Maceió, Brasil\\
+Dezembro de 2026
+}
+
+% corpo do documento
+\begin{document}
+
+    \maketitle
+
+    % =================================================================
+    \section{Introdução}
+    % =================================================================
+
+    \begin{frame}{Contexto e Motivação}
+        \begin{columns}[T,onlytextwidth]
+            \begin{column}{0.47\textwidth}
+                \footnotesize
+                \begin{itemize}
+                    \itemsep2pt
+                    \item Modelos de Linguagem de Grande Porte (LLMs) avançam rapidamente na geração automática de código executável \cite{chen2021evaluating,Mendoza2024Comparative}
+                    \item A \textbf{programação competitiva} exige interpretar enunciados extensos, analisar padrões visuais e respeitar limites rígidos de tempo e memória
+                    \item A \textbf{OBI} (Nível Sênior, Modalidade Programação) é a principal competição brasileira da área, com validação objetiva por juiz automático \cite{obi2026}
+                    \item Modelos multimodais evoluíram em \textit{benchmarks} gerais \cite{Liu2023VisualIT,Fu2023MMEAC,Lu2023MathVistaEM}, mas há pouca evidência experimental em problemas da OBI em português
+                \end{itemize}
+            \end{column}
+            \begin{column}{0.51\textwidth}
+                \centering
+                {\scriptsize\bfseries Por que a programação competitiva desafia os LLMs}\par\vskip3pt
+                \input{figures/problema_obi_exemplo.tex}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{O Desafio Visual na OBI Nível Sênior}
+        \centering
+        \includegraphics[width=0.92\textwidth,height=0.56\textheight,keepaspectratio]{figures/enunciado-prompt-horizontal.png}
+        \vskip3pt
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.5pt
+            \item O \textbf{Nível Sênior} (ingressantes no ensino superior) cobre Fases 1, 2 e 3 com tópicos avançados: grafos, programação dinâmica, estruturas de dados, busca binária e geometria \cite{obi_ementa2026}
+            \item Cerca de \textbf{36,8\%} das questões (46 de 125) trazem diagramas essenciais à compreensão espacial do problema
+        \end{itemize}
+        \figsource{adaptado do enunciado oficial da OBI 2020 (\textit{Acelerador de partículas})}
+    \end{frame}
+
+    \begin{frame}{Fundamentos: LLMs e Decodificação Determinística}
+        \begin{columns}[c,onlytextwidth]
+            \begin{column}{0.35\textwidth}
+                \centering
+                \includegraphics[height=0.69\textheight]{figures/transformer.png}
+                \figsource{\textcite{vaswani2017}}
+            \end{column}
+            \begin{column}{0.63\textwidth}
+                \small
+                \begin{itemize}
+                    \itemsep3pt
+                    \item Baseados na arquitetura \textbf{Transformer} \cite{vaswani2017}, impulsionados por leis de escala \cite{kaplan2020scaling} e alinhamento por instruções \cite{ouyang2022}
+                    \item Geração \textbf{autorregressiva} (\textit{token} a \textit{token}): um erro estrutural inicial propaga-se até o fim do código; modelos \textit{thinking} atenuam isso ao custo de mais \textit{tokens}
+                    \item \textbf{Temperatura $T = 0{,}0$} (\textit{greedy decoding}): elimina a aleatoriedade da amostragem e isola o efeito de cada variável experimental
+                    \item Simula o cenário real de olimpíada, em que uma única solução é submetida ($\passat{1}$)
+                \end{itemize}
+                \vskip0.3em
+                \centering\footnotesize\ctextbf{O foco não é medir ``criatividade'', mas a capacidade determinística de resolver o mesmo problema sob diferentes cenários}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{Fundamentos: Multimodalidade e Engenharia de \textit{Prompt}}
+        \begin{center}
+            \resizebox{!}{3.95cm}{\input{figures/modalidades_prompting.tex}}
+        \end{center}
+        \vskip1pt
+        \footnotesize
+        \begin{itemize}
+            \itemsep1pt
+            \item Imagens em Base64 elevam o consumo de \textit{tokens} de entrada \cite{Liu2023VisualIT}; descrições textuais estruturadas preservam a informação espacial em formato textual
+            \item \textit{Zero-Shot} \cite{wei2021finetuned}, \textit{Few-Shot} \cite{brown2020language} e \textit{Chain-of-Thought} \cite{wei2022chain} guiado pela heurística de Pólya \cite{polya1945} orientam sintaxe e raciocínio sem alterar pesos \cite{dair2025prompt}
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{Fundamentos: Juiz Automatizado e Métricas}
+        \begin{center}
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \begin{tabular}{lll}
+            \toprule
+            \textbf{Veredito} & \textbf{Significado} & \textbf{Causa principal} \\
+            \midrule
+            \chip{corAC}\veredito{AC}   & \textit{Accepted}              & Saída exata dentro dos limites em todos os casos de teste \\
+            \chip{corWA}\veredito{WA}   & \textit{Wrong Answer}          & Saída divergente da esperada em ao menos um teste \\
+            \chip{corRE}\veredito{RE}   & \textit{Runtime Error}         & Falha em execução (retorno $\neq 0$, acesso inválido/pilha) \\
+            \chip{corTLE}\veredito{TLE} & \textit{Time Limit Exceeded}   & Tempo de execução excede o limite oficial da questão \\
+            \chip{corMLE}\veredito{MLE} & \textit{Memory Limit Exceeded} & Consumo de memória excede o limite oficial \\
+            \chip{corCE}\veredito{CE}   & \textit{Compilation Error}     & Erro de compilação, sintaxe inválida ou ausência de código \\
+            \bottomrule
+        \end{tabular}
+        \end{center}
+        \vskip0.35em
+        \begin{columns}[T,onlytextwidth]
+            \begin{column}{0.49\textwidth}
+                \centering\footnotesize
+                \textbf{Corretude ($\passat{1}$, $T=0$)} \cite{chen2021evaluating}\\[2pt]
+                $\displaystyle \passat{1} = \frac{1}{N}\sum_{i=1}^{N} \mathbf{1}\!\left[\text{veredito}(i) = \veredito{AC}\right]$
+            \end{column}
+            \begin{column}{0.49\textwidth}
+                \centering\footnotesize
+                \textbf{Eficiência econômica ($\mathrm{USD}/\mathrm{AC}$)}\\[2pt]
+                $\displaystyle \text{Custo por AC} = \frac{\text{Custo Total da Bateria (USD)}}{\text{Total de Problemas Aceitos (AC)}}$
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{Perguntas de Pesquisa}
+        \noindent\scriptsize Para investigar de forma sistemática a capacidade de LLMs na resolução de problemas de Nível Sênior da OBI, este trabalho é guiado por cinco perguntas de pesquisa (PP):\par\vskip3pt
+        \begin{rqcard}{PP1}\textbf{Desempenho Geral e Variação entre Linguagens:} Qual é a taxa de acerto (\passat{1}, sob decodificação determinística $T = 0$) dos LLMs na resolução textual dos problemas da OBI (Nível Sênior) e como esse desempenho varia entre as cinco linguagens de programação avaliadas (\linguagem{Python}, \linguagem{C}, \linguagem{C++}, \linguagem{Java} e \linguagem{JavaScript})?\end{rqcard}
+        \begin{rqcard}{PP2}\textbf{Impacto da Multimodalidade:} Como a presença de imagens nos enunciados influencia o desempenho dos modelos e qual o impacto de diferentes modalidades de representação visual (\modalidade{text}, \modalidade{img} em Base64 e \modalidade{description} textual enriquecida) sobre a taxa de acerto, o perfil de falhas e o consumo de \textit{tokens}?\end{rqcard}
+        \begin{rqcard}{PP3}\textbf{Explicitação de Restrições Computacionais:} Qual é o impacto do fornecimento explícito das restrições de tempo (\texttt{time\_limit}) e memória (\texttt{memory\_limit}) no \textit{prompt} sobre o percentual de submissões aceitas e sobre a qualidade algorítmica das soluções geradas na linguagem mais sensível do \textit{baseline}?\end{rqcard}
+        \begin{rqcard}{PP4}\textbf{Estratégias de Engenharia de \textit{Prompt}:} Como diferentes estratégias de \textit{prompting} (\textit{Zero-Shot}, \textit{Few-Shot} e \textit{Chain-of-Thought} guiado pela Metodologia de Pólya) impactam a taxa de acerto, a taxonomia de erros e a eficiência econômica (custo por solução aceita) na linguagem mais desafiadora?\end{rqcard}
+        \begin{rqcard}{PP5}\textbf{Evolução Geracional sob Paridade de Juiz:} Como os LLMs da geração atual (\textit{Gemini 3.8 Flash} e \textit{GPT-6 Luna}) se comparam aos modelos da geração anterior (\textit{Gemini 3.1 Pro} e \textit{GPT-5.4}) sob protocolo idêntico em \linguagem{Python} \textit{Zero-Shot}?\end{rqcard}
+    \end{frame}
+
+    \begin{frame}{Objetivo Geral}
+        \begin{tcolorbox}[enhanced, colback=maincolor!7, colframe=maincolor!7, boxrule=0pt, arc=3pt,
+            borderline north={2.5pt}{0pt}{maincolor}, left=9pt, right=9pt, top=7pt, bottom=7pt,
+            fontupper=\small\raggedright\color{black!85}]
+            Avaliar experimentalmente a capacidade de Modelos de Linguagem de Grande Porte na resolução automatizada de problemas de \textbf{Nível Sênior da Olimpíada Brasileira de Informática} (Modalidade Programação), mensurando a influência da linguagem de programação, da informação visual, da explicitação de restrições de execução e de estratégias de engenharia de \textit{prompt} sobre a corretude funcional, a eficiência computacional e econômica, além da evolução entre gerações de modelos sob o mesmo protocolo de julgamento.
+        \end{tcolorbox}
+        \vskip0.8em
+        {\color{maincolor}\bfseries\footnotesize Dimensões avaliadas sob decodificação determinística ($T = 0{,}0$, $\passat{1}$)}\par\vskip4pt
+        \begin{columns}[T,onlytextwidth]
+            \begin{column}{0.19\textwidth}\centering
+                \begin{tcolorbox}[enhanced, equal height group=dims, colback=vAzul!10, colframe=vAzul!70!black, boxrule=0.5pt, arc=2.5pt, left=3pt, right=3pt, top=4pt, bottom=4pt, halign=center, valign=center, fontupper=\scriptsize]
+                    {\bfseries\color{vAzul!85!black}PP1}\\[2pt]5 linguagens\\de programação
+                \end{tcolorbox}
+            \end{column}
+            \begin{column}{0.19\textwidth}\centering
+                \begin{tcolorbox}[enhanced, equal height group=dims, colback=vLaranja!10, colframe=vLaranja!75!black, boxrule=0.5pt, arc=2.5pt, left=3pt, right=3pt, top=4pt, bottom=4pt, halign=center, valign=center, fontupper=\scriptsize]
+                    {\bfseries\color{vLaranja!85!black}PP2}\\[2pt]3 modalidades\\visuais em \linguagem{C++}
+                \end{tcolorbox}
+            \end{column}
+            \begin{column}{0.19\textwidth}\centering
+                \begin{tcolorbox}[enhanced, equal height group=dims, colback=vVermelho!10, colframe=vVermelho!75!black, boxrule=0.5pt, arc=2.5pt, left=3pt, right=3pt, top=4pt, bottom=4pt, halign=center, valign=center, fontupper=\scriptsize]
+                    {\bfseries\color{vVermelho!85!black}PP3}\\[2pt]Limites de tempo\\e memória em \linguagem{C}
+                \end{tcolorbox}
+            \end{column}
+            \begin{column}{0.19\textwidth}\centering
+                \begin{tcolorbox}[enhanced, equal height group=dims, colback=vTeal!10, colframe=vTeal!75!black, boxrule=0.5pt, arc=2.5pt, left=3pt, right=3pt, top=4pt, bottom=4pt, halign=center, valign=center, fontupper=\scriptsize]
+                    {\bfseries\color{vTeal!85!black}PP4}\\[2pt]3 estratégias de\\\textit{prompting} em \linguagem{C}
+                \end{tcolorbox}
+            \end{column}
+            \begin{column}{0.19\textwidth}\centering
+                \begin{tcolorbox}[enhanced, equal height group=dims, colback=vRoxo!10, colframe=vRoxo!75!black, boxrule=0.5pt, arc=2.5pt, left=3pt, right=3pt, top=4pt, bottom=4pt, halign=center, valign=center, fontupper=\scriptsize]
+                    {\bfseries\color{vRoxo!85!black}PP5}\\[2pt]Paridade geracional\\em \linguagem{Python}
+                \end{tcolorbox}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{Objetivos Específicos}
+        \small
+        \begin{itemize}
+            \itemsep2.5pt
+            \item Estruturar e validar por oráculo uma base padronizada de \textbf{125 problemas} do Nível Sênior da OBI (2016--2025), com \textbf{4.681 casos de teste} oficiais
+            \item Evoluir o \textit{pipeline} automatizado e reprodutível de \textit{benchmarking} e julgamento local multilinguagem com telemetria de CPU, memória, \textit{tokens} e custo
+            \item Comparar $\passat{1}$ e perfil de falhas de \textbf{DeepSeek v4.1 Flash}, \textbf{Gemini 3.8 Flash} e \textbf{GPT-6 Luna} em cinco linguagens de programação
+            \item Investigar o efeito de figuras nos enunciados e contrastar \modalidade{text}, \modalidade{img} (Base64) e \modalidade{description} nas 46 questões visuais
+            \item Mensurar o impacto da explicitação de limites de tempo e memória na linguagem de menor desempenho no \textit{baseline} (\linguagem{C})
+            \item Avaliar estratégias de \textit{prompting} (\textit{Zero-Shot}, \textit{Few-Shot} e \textit{CoT Pólya}) em \linguagem{C}, incluindo auditoria de extração e custo
+            \item Comparar gerações consecutivas (Google e OpenAI) em \linguagem{Python} \textit{Zero-Shot} sob paridade de juiz local
+        \end{itemize}
+    \end{frame}
+
+    % =================================================================
+    \section{Trabalhos Relacionados}
+    % =================================================================
+
+    \begin{frame}{Revisão Sistemática e Relevância}
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.2pt
+            \item \textbf{RSL (protocolo PICOC)}: 664 artigos em OpenAlex e arXiv $\to$ 5 selecionados sobre \textit{benchmarks} + 16 buscas manuais complementares = \textbf{21 estudos}
+            \item \textbf{Programação competitiva internacional}: HumanEval \cite{chen2021evaluating}, AlphaCode \cite{li2022competition}, análises multiano \cite{li2024evaluating} e LiveCodeBench Pro \cite{zheng2025livecodebench} — foco majoritário em inglês e em \linguagem{Python}/\linguagem{C++}
+            \item \textbf{Contexto brasileiro e educação}: avaliações no ENEM/BLUEX \cite{almeida2023bluex}, ENADE \cite{mendonca2024evaluating}, POSCOMP \cite{viegas2025assessing} e sistemas tutores inteligentes \cite{priyanka2025development,peng2025enhancing}
+            \item \textbf{OBI}: Llama 3 em \linguagem{C++} (30,4\% AC) \cite{alcantara2025assessing} e estudo preliminar do GEMA-LAB em \linguagem{Python} \cite{angelo2026ise}, sem contraste entre cinco linguagens, descrição textual, limites ou \textit{prompting}
+        \end{itemize}
+        \vskip0.2em
+        \begin{columns}[T,totalwidth=\textwidth]
+            \begin{column}{0.49\textwidth}
+                \begin{gapcard}{Lacuna 1 $\cdot$ Multilinguagem e Visão}Isolar o efeito sintático de cinco linguagens e contrastar \modalidade{text}, \modalidade{img} Base64 e \modalidade{description} em problemas reais da OBI Sênior em PT-BR\end{gapcard}
+            \end{column}
+            \begin{column}{0.49\textwidth}
+                \begin{gapcard}{Lacuna 2 $\cdot$ Limites, Prompting e Custo}Avaliar limites de tempo/memória, \textit{Few-Shot} vs. \textit{CoT Pólya}, custo por \veredito{AC} e evolução geracional sob paridade de juiz\end{gapcard}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{Síntese Comparativa da Literatura}
+        \begin{center}
+        \scriptsize
+        \renewcommand{\arraystretch}{1.22}
+        \resizebox{0.98\textwidth}{!}{%
+        \begin{tabular}{lcccccc}
+            \toprule
+            \textbf{Trabalho} & \textbf{Base / Idioma} & \textbf{Linguagens} & \textbf{Multimodal} & \textbf{Limites} & \textbf{Estratégias de \textit{Prompt}} & \textbf{Custo} \\
+            \midrule
+            \textcite{chen2021evaluating}     & HumanEval / EN       & 1 (Python)     & \nomark & \nomark & Zero-Shot              & \nomark \\
+            \textcite{li2022competition}      & CodeContests / EN    & C++, Python    & \nomark & \cmark  & Amostragem massiva     & \nomark \\
+            \textcite{zheng2025livecodebench} & Competições / EN     & C++, Python    & \nomark & \cmark  & Padrão                 & \nomark \\
+            \textcite{mendonca2024evaluating} & ENADE / PT-BR        & -- (Q\&A)      & \cmark  & \nomark & Zero-Shot              & \nomark \\
+            \textcite{viegas2025assessing}    & POSCOMP / PT-BR      & -- (Q\&A)      & \nomark & \nomark & Zero-Shot              & \nomark \\
+            \textcite{alcantara2025assessing} & OBI / PT-BR          & 1 (C++)        & \nomark & \cmark  & Zero-Shot              & \nomark \\
+            \textcite{angelo2026ise}          & OBI / PT-BR          & 1 (Python)     & \cmark  & \nomark & Zero-Shot              & \cmark \\
+            \midrule
+            \rowcolor{linhaDestaque}\textbf{Este trabalho} & \textbf{OBI Sênior / PT-BR} & \textbf{5} & \tcok & \tcok & \textbf{ZS / FS / CoT-Pólya} & \tcok \\
+            \bottomrule
+        \end{tabular}%
+        }
+        \figsource{elaborado pelo autor (2026). \tcok: contemplado integralmente (inclui modalidade descritiva); \cmark: parcial; \nomark: não contemplado}
+        \end{center}
+        \vskip0.4em
+        \centering\footnotesize\ctextbf{Único estudo a integrar 5 linguagens, 3 modalidades visuais, limites explícitos, 3 estratégias de \textit{prompt}, telemetria de custo e paridade geracional na OBI Sênior}
+    \end{frame}
+
+    % =================================================================
+    \section{Metodologia}
+    % =================================================================
+
+    \begin{frame}{Arquitetura do Sistema de \textit{Benchmarking}}
+        \begin{center}
+            \resizebox{!}{5.25cm}{\input{figures/arquitetura_sistema.tex}}
+        \end{center}
+        \vskip-0.3em
+        {\centering\scriptsize Ferramenta \texttt{competitive-programming-bench} \cite{compbench2026}: seis blocos desacoplados em Python com persistência completa (JSON e CSV).\par}
+    \end{frame}
+
+    \begin{frame}{\textit{Pipeline} de Execução por Questão e Juiz Local}
+        \begin{center}
+            \resizebox{0.96\textwidth}{!}{\input{figures/pipeline_questao.tex}}
+        \end{center}
+        \vskip0.2em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.5pt
+            \item \textbf{Extração (\texttt{extract\_code})}: seleciona via regex o maior bloco delimitado por crases Markdown (\texttt{\textasciigrave\textasciigrave\textasciigrave lang ... \textasciigrave\textasciigrave\textasciigrave})
+            \item \textbf{\texttt{JudgeService} local}: diretório temporário isolado, comparação linha a linha (sem espaços à direita), tempo via \texttt{perf\_counter()} e pico de memória em \textit{thread} paralela via \texttt{psutil}
+            \item \textbf{Compiladores e ambiente}: Python 3.14.3, GCC/G++ 16.2.0 (\texttt{-O2 -DNDEBUG}), OpenJDK 17.0.20.1, Node.js v24.18.1 (com \textit{shim} \texttt{scanf}/\texttt{printf}); Intel Core i7-1360P, 16 GB RAM, Windows 11
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{Base de Dados OBI Sênior e Validação Oráculo}
+        \begin{columns}[c,onlytextwidth]
+            \begin{column}{0.47\textwidth}
+                \footnotesize
+                \begin{itemize}
+                    \itemsep2pt
+                    \item Curadoria em 5 etapas (GEMA-LAB \cite{problems2026}): \textit{web scraping} dos PDFs $\to$ estruturação JSON (\texttt{glm-5.3-flash}) $\to$ gabaritos oficiais $\to$ mapeamento $\to$ revisão manual e descrições visuais
+                    \item \textbf{125 problemas} do Nível Sênior (2016--2025) e \textbf{4.681 casos de teste} (média 37,4/questão)
+                    \item Equilíbrio entre fases: \textbf{43} Fase 1, \textbf{42} Fase 2 e \textbf{40} Fase 3
+                    \item Composição visual: \textbf{79} texto puro (63,2\%) e \textbf{46} com imagens (36,8\%)
+                    \item \textbf{Validação Oráculo}: \textbf{125/125 \veredito{AC} (100\%)} nos 4.681 testes (tempo médio $0{,}254\,\mathrm{s}$; mediana $0{,}180\,\mathrm{s}$; máx. $2{,}134\,\mathrm{s}$)
+                \end{itemize}
+            \end{column}
+            \begin{column}{0.51\textwidth}
+                \centering
+                \input{figures/questoes_por_ano.tex}
+                \figsource{distribuição das 125 questões da base \texttt{dataset\_obi\_senior} por ano}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{Modelos Avaliados e Desenho Experimental (PP1--PP5)}
+        \centering
+        {\scriptsize\bfseries Modelos avaliados sob decodificação gulosa determinística ($T = 0{,}0$, $\passat{1}$)}\par\vskip2pt
+        \scriptsize
+        \renewcommand{\arraystretch}{1.12}
+        \resizebox{0.92\textwidth}{!}{%
+        \begin{tabular}{lllcc}
+            \toprule
+            \textbf{Modelo} & \textbf{Geração / Escopo} & \textbf{Identificador na API} & \textbf{Entrada (US\$/1M)} & \textbf{Saída (US\$/1M)} \\
+            \midrule
+            DeepSeek v4.1 Flash & Atual (PP1--PP4)    & \texttt{deepseek/deepseek-v4.1-flash} & 0,003 & 0,60  \\
+            Gemini 3.8 Flash    & Atual (PP1--PP5)    & \texttt{gemini-3.8-flash}             & 0,75  & 3,75  \\
+            GPT-6 Luna          & Atual (PP1--PP5)    & \texttt{openai/gpt-6-luna}            & 0,10  & 0,50  \\
+            \midrule
+            Gemini 3.1 Pro      & Anterior (PP5)      & \texttt{gemini-3.1-pro}               & 2,00  & 12,00 \\
+            GPT-5.4             & Anterior (PP5)      & \texttt{openai/gpt-5.4}               & 2,50  & 15,00 \\
+            \bottomrule
+        \end{tabular}%
+        }
+        \vskip0.55em
+        {\scriptsize\bfseries Matriz experimental por pergunta de pesquisa}\par\vskip2pt
+        \resizebox{0.96\textwidth}{!}{%
+        \begin{tabular}{llcccl}
+            \toprule
+            \textbf{PP} & \textbf{Escopo} & \textbf{Linguagens} & \textbf{Modalidades} & \textbf{\textit{Prompt} / Limites} & \textbf{Execuções / Modelo} \\
+            \midrule
+            PP1 & 125 (base completa)     & Python, C, C++, Java, JS & \modalidade{text} & \promptname{zero\_shot} / Não & $125 \times 5 = 625$ \\
+            PP2 & 46 (com imagem)         & C++ (melhor PP1)         & \modalidade{img}, \modalidade{description}* & \promptname{zero\_shot} / Não & $46 \times 2 = 92$ \\
+            PP3 & 125 (base completa)     & C (pior PP1)             & \modalidade{text} & \promptname{zero\_shot} / Sim & $125 \times 1 = 125$ \\
+            PP4 & 125 (base completa)     & C (pior PP1)             & \modalidade{text} & FS, CoT-Pólya* / Não & $125 \times 2 = 250$ \\
+            PP5 & 46 (interseção Sênior)  & Python (paridade)        & \modalidade{text} & \promptname{zero\_shot} / Não & 46 (rejulgamento, 4 LLMs) \\
+            \bottomrule
+        \end{tabular}%
+        }
+        \figsource{tarifas em 18/11/2026. *Referências reutilizadas sem nova chamada à API: \modalidade{text} da PP1 (PP2), \promptname{zero\_shot} (PP4) e códigos em \linguagem{Python} da PP1 e de \textcite{angelo2026ise} rejulgados no mesmo \texttt{JudgeService} (PP5).}
+    \end{frame}
+
+    % =================================================================
+    \section{Resultados e Discussão}
+    % =================================================================
+
+    \begin{frame}{PP1: Taxa de Acerto (\passat{1}) entre Linguagens}
+        \begin{center}
+            \input{figures/pp1_ac_linguagem.tex}
+        \end{center}
+        \vskip-0.3em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1pt
+            \item \textbf{\linguagem{C++}} lidera no agregado (\textbf{94,13\%}, 353/375), seguida por \linguagem{Java} (93,33\%), \linguagem{JavaScript} (93,07\%), \linguagem{Python} (92,80\%) e \textbf{\linguagem{C}} (\textbf{92,00\%}, menor taxa)
+            \item Cada modelo atinge seu pico em uma linguagem distinta: DeepSeek em \linguagem{C++} (121), Gemini em \linguagem{Python} (121) e GPT-6 Luna em \linguagem{Java} (119)
+        \end{itemize}
+        \centering\footnotesize\ctextbf{C++ segue como linguagem de controle na PP2; C segue como alvo de maior desafio nas PP3 e PP4}
+    \end{frame}
+
+    \begin{frame}{PP1: Taxonomia de Falhas e Estabilidade}
+        \begin{columns}[c,onlytextwidth]
+            \begin{column}{0.50\textwidth}
+                \centering
+                \input{figures/pp1_erros_linguagem.tex}
+            \end{column}
+            \begin{column}{0.48\textwidth}
+                \centering
+                {\scriptsize\bfseries Estabilidade entre linguagens (125 questões)}\par\vskip3pt
+                \scriptsize
+                \renewcommand{\arraystretch}{1.18}
+                \resizebox{\linewidth}{!}{%
+                \begin{tabular}{lccc}
+                    \toprule
+                    \textbf{Modelo} & \textbf{Média \passat{1}} & \textbf{$\sigma$ (p.p.)} & \textbf{Amplitude (p.p.)} \\
+                    \midrule
+                    DeepSeek v4.1 Flash & 94,24\% & \tfirst{1,55} & \tfirst{4,80} \\
+                    Gemini 3.8 Flash    & \tfirst{94,40\%} & \tsecond{1,89} & \tsecond{5,60} \\
+                    GPT-6 Luna          & 90,56\% & 2,88 & 8,00 \\
+                    \bottomrule
+                \end{tabular}%
+                }
+                \vskip0.55em
+                \raggedright\footnotesize
+                \begin{itemize}
+                    \itemsep1.5pt
+                    \item \textbf{\linguagem{C}} concentrou \textbf{13 dos 22 \veredito{CE}} (todos os 5 do Gemini), pela gestão manual de cabeçalhos e estruturas
+                    \item Os 11 \veredito{CE} do DeepSeek ocorreram por atingir o teto de 131.072 \textit{tokens} antes do bloco de código
+                    \item \textbf{\linguagem{Python}} concentrou 3/4 \veredito{TLE}; \textbf{\linguagem{Java}}, 4/7 \veredito{RE}
+                    \item \textbf{DeepSeek v4.1 Flash} teve a maior estabilidade ($\sigma = 1{,}55\text{ p.p.}$), enquanto o \textbf{GPT-6 Luna} foi o mais sensível à linguagem ($\sigma = 2{,}88\text{ p.p.}$)
+                \end{itemize}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{PP1: Extensão do Código (LOC) e Tempo de CPU}
+        \begin{center}
+            \input{figures/pp1_loc_tempo.tex}
+        \end{center}
+        \vskip-0.2em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.5pt
+            \item \linguagem{C} \textbf{não} produz mais linhas que \linguagem{Java} (56--61 vs. 61--78 LOC): suas falhas vêm da ausência de bibliotecas prontas (como a STL do \linguagem{C++}), elevando o esforço de geração (DeepSeek: 11.387 \textit{tokens} em \linguagem{C} vs. 7.542 em \linguagem{C++})
+            \item Em tempo médio de CPU das soluções \veredito{AC}, \linguagem{Python} foi a mais lenta nos três modelos ($0{,}28$--$0{,}36\,\mathrm{s}$), enquanto \linguagem{JavaScript} e \linguagem{Java} registraram os menores tempos médios
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{PP2: Impacto das Imagens e Modalidades em \linguagem{C++}}
+        \begin{center}
+            \input{figures/pp2_modalidades_pass1.tex}
+        \end{center}
+        \vskip-0.25em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.2pt
+            \item \textbf{Efeito das figuras no \textit{baseline} textual}: nas 79 questões sem imagem, os 3 modelos acertam \textbf{97,47\%} (77/79) na melhor linguagem; nas 46 com imagem, caem entre $-1{,}82$ e $-6{,}16\text{ p.p.}$
+            \item \textbf{\modalidade{img} (Base64)} ajuda Gemini (+1 AC) e GPT-6 Luna (+1 AC), mas \textbf{degrada o DeepSeek} ($95{,}65\% \to 89{,}13\%$, gerando 3 \veredito{CE})
+            \item \textbf{\modalidade{description}} empata ou supera \modalidade{img} nos três modelos (GPT-6 Luna chega a 89,13\%) e é a \textbf{única modalidade com zero \veredito{CE}}
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{PP2: Consumo de \textit{Tokens}, Custo e Caso-Barreira}
+        \begin{center}
+            \input{figures/pp2_tokens_custo.tex}
+        \end{center}
+        \vskip-0.25em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.2pt
+            \item \modalidade{img} (Base64) dispara os \textit{tokens} de entrada no Gemini ($901{,}5 \to 2.173{,}1$) e os de saída no DeepSeek ($8.598{,}9 \to 12.993{,}4$), tornando-se a modalidade mais cara em todos os modelos
+            \item \textbf{\modalidade{description}} reduz custos frente a \modalidade{img} (DeepSeek: US\$ 0,359 $\to$ 0,156; Gemini: US\$ 0,158 $\to$ 0,117; GPT-6: US\$ 0,036 $\to$ 0,030) sem perda de acurácia
+            \item \textbf{Caso-barreira}: \textit{Construção de Rodovia} recebeu \veredito{WA} unânime em todas as modalidades por exigir ordem literal na validação do juiz
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{PP3: Restrições de Tempo e Memória em \linguagem{C}}
+        \begin{center}
+            \input{figures/pp3_baseline_vs_limites.tex}
+        \end{center}
+        \vskip-0.25em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.2pt
+            \item Incluir \texttt{time\_limit} e \texttt{memory\_limit} teve \textbf{efeito negativo no agregado} ($345 \to 339$ \veredito{AC}, $-1{,}60\text{ p.p.}$): DeepSeek estável ($0{,}00$), Gemini cai $-0{,}80\text{ p.p.}$ e GPT-6 Luna cai $-4{,}00\text{ p.p.}$
+            \item Não houve \textbf{nenhum \veredito{TLE} ou \veredito{MLE}} em toda a bateria; o total de \veredito{WA} subiu de \textbf{17 para 24} e \textbf{31/125 questões (24,8\%)} trocaram de veredito (tempo médio $0{,}178 \to 0{,}194\,\mathrm{s}$; mediana $\approx 0{,}16\,\mathrm{s}$)
+        \end{itemize}
+        \centering\footnotesize\ctextbf{Em \linguagem{C} compilado com \texttt{-O2}, informar limites introduziu ruído e sobre-engenharia sem ganho de tempo}
+    \end{frame}
+
+    \begin{frame}{PP4: Estratégias de \textit{Prompting} em \linguagem{C}}
+        \begin{center}
+            \input{figures/pp4_estrategias_pass1.tex}
+        \end{center}
+        \vskip-0.25em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.2pt
+            \item \textbf{\textit{Few-Shot}} venceu no agregado (\textbf{92,80\%}, $+9$ \veredito{AC} sobre \textit{Zero-Shot}, $+2{,}40\text{ p.p.}$): impulsionou GPT-6 Luna ($+8$ \veredito{AC}) e Gemini ($+3$ \veredito{AC}) e reduziu \veredito{CE} global de 11 para 4 (zerando em Gemini e GPT-6)
+            \item \textbf{\textit{CoT Pólya}} levou o \textbf{Gemini 3.8 Flash ao teto de 96,80\%} (121/125, $+5/-0$, zero \veredito{CE}) e reduziu falhas lógicas (\veredito{WA} caiu de 24 para 17), mas elevou \veredito{CE} (11 $\to$ 22) em DeepSeek e GPT-6
+            \item Maior ganho na \textbf{Fase 2}: média subiu de $89{,}58\%$ para \textbf{97,92\%} ($+8{,}34\text{ p.p.}$) tanto com \textit{Few-Shot} quanto com \textit{CoT Pólya}
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{PP4: Eficiência Econômica e Auditoria de Extração}
+        \begin{center}
+            \input{figures/pp4_tokens_custo.tex}
+        \end{center}
+        \vskip-0.45em
+        {\color{maincolor}\bfseries\footnotesize Auditoria dos 22 \veredito{CE} no \textit{CoT Pólya} (\textit{parser artifact} por múltiplos blocos Markdown)}\par\vskip2.5pt
+        \begin{columns}[T,totalwidth=\textwidth]
+            \begin{column}{0.49\textwidth}
+                \begin{quotecard}[vVerde]{Melhor custo-benefício: \textit{Few-Shot}}Mantém saída enxuta (reduz $-18{,}4\%$ no GPT-6 Luna: \textbf{US\$ 0,00097/\veredito{AC}}). No \textit{CoT Pólya}, o custo/AC do Gemini quase triplica (US\$ 0,00276 $\to$ 0,00776).\end{quotecard}
+            \end{column}
+            \begin{column}{0.49\textwidth}
+                \begin{quotecard}[vVermelho]{Código válido oculto no \textit{CoT Pólya}}\textbf{8/9 (88,9\%)} dos \veredito{CE} do GPT-6 e \textbf{6/13 (46,2\%)} do DeepSeek tinham código \linguagem{C} com \texttt{main()}; teto ajustado sobe até \textbf{91,20\%} e \textbf{92,00\%}.\end{quotecard}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}{PP5: Evolução Geracional sob Paridade de Juiz}
+        \begin{center}
+            \input{figures/pp5_pass1_erros.tex}
+        \end{center}
+        \vskip-0.25em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.2pt
+            \item \textbf{Paridade de juiz indispensável}: rejulgamento no mesmo \texttt{JudgeService} eliminou falsos \veredito{TLE} ($3\,\mathrm{s}$ vs. $5\,\mathrm{s}$ oficiais) e espaços à direita, elevando Gemini 3.1 Pro ($42 \to 45$) e GPT-5.4 ($29 \to 31$)
+            \item \textbf{Família OpenAI}: salto expressivo do \textbf{GPT-6 Luna} ($31 \to 38$ \veredito{AC}, $+15{,}22\text{ p.p.}$), cortando \veredito{WA} pela metade ($12 \to 6$) e zerando \veredito{RE} ($2 \to 0$)
+            \item \textbf{Família Google}: estabilidade de alto nível ($45 \to 44$ \veredito{AC}), com apenas uma regressão pontual (\textit{Arco e flecha}); \textit{Construção de Rodovia} seguiu sem solução nos 4 modelos
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{PP5: Desempenho por Fase e Fronteira de Pareto}
+        \begin{center}
+            \input{figures/pp5_pareto_tokens.tex}
+        \end{center}
+        \vskip-0.25em
+        \footnotesize
+        \begin{itemize}
+            \itemsep1.2pt
+            \item \textbf{Avanço nas fases difíceis}: na OpenAI, o ganho do GPT-6 Luna concentrou-se na \textbf{Fase 2} ($71{,}4\% \to 92{,}9\%$) e na \textbf{Fase 3} ($50{,}0\% \to 68{,}8\%$); na Google, ambos atingiram $93{,}8\%$ na Fase 3
+            \item \textbf{Deslocamento dramático de custo}: \textbf{Gemini 3.8 Flash} é \textbf{28$\times$ mais barato/\veredito{AC}} que o 3.1 Pro (US\$ 0,06356 $\to$ 0,00226; 7,3$\times$ mesmo cobrando \textit{thinking tokens}) e \textbf{GPT-6 Luna} é \textbf{11$\times$ mais barato/\veredito{AC}} que o GPT-5.4 (US\$ 0,00972 $\to$ 0,00083)
+        \end{itemize}
+    \end{frame}
+
+    % =================================================================
+    \section{Considerações Finais}
+    % =================================================================
+
+    \begin{frame}{Respostas às Perguntas de Pesquisa}
+        \footnotesize
+        \begin{itemize}
+            \itemsep2.5pt
+            \item \textbf{PP1 (Linguagens)}: altas taxas médias ($90{,}56\%$ a $94{,}40\%$), com \linguagem{C++} liderando (94,13\%) e \linguagem{C} na lanterna (92,00\%, 13/22 \veredito{CE}); cobertura complementar ($\ge 1$) atinge 98,4\%--99,2\%
+            \item \textbf{PP2 (Multimodalidade)}: figuras reduzem o \textit{baseline} textual; Base64 eleva custos e degrada o DeepSeek, enquanto \textbf{descrições textuais estruturadas} igualam/superam Base64 com zero \veredito{CE}
+            \item \textbf{PP3 (Limites em \linguagem{C})}: informar \texttt{time\_limit} e \texttt{memory\_limit} degradou o agregado ($-1{,}60\text{ p.p.}$) e aumentou \veredito{WA} ($17 \to 24$), agindo como ruído sem ganho de tempo
+            \item \textbf{PP4 (\textit{Prompting} em \linguagem{C})}: \textbf{\textit{Few-Shot}} entrega o melhor custo-benefício ($+2{,}40\text{ p.p.}$, US\$ 0,00097/AC no GPT-6); \textbf{\textit{CoT Pólya}} leva Gemini ao teto de 96,80\% e reduz \veredito{WA}, mas exige extrator resiliente
+            \item \textbf{PP5 (Gerações)}: avanço claro em eficiência econômica (11$\times$ a 28$\times$ menor custo/\veredito{AC}) e ganho expressivo de acurácia na família OpenAI ($+15{,}22\text{ p.p.}$) sob paridade de juiz
+        \end{itemize}
+        \vskip0.25em
+        \centering\footnotesize\ctextbf{A lógica algorítmica já é dominada na maioria das questões, mas sintaxe, representação visual e extração de resposta seguem determinantes}
+    \end{frame}
+
+    \begin{frame}{Contribuições}
+        \small
+        \begin{itemize}
+            \itemsep3pt
+            \item \textbf{Base estruturada e validada por oráculo}: 125 problemas oficiais do Nível Sênior da OBI (2016--2025) e 4.681 casos de teste (100\% \veredito{AC} nas soluções humanas de referência)
+            \item \textbf{Ferramenta aberta e reprodutível} (\texttt{competitive-programming-bench} \cite{compbench2026}): arquitetura modular com juiz local em 5 linguagens e telemetria completa (vereditos, CPU, memória, \textit{tokens} e custo)
+            \item \textbf{Evidência empírica controlada em português}: caracterização sistemática de sintaxe multilinguagem, multimodalidade (texto vs. Base64 vs. descrição), injeção de restrições e estratégias de \textit{prompt}
+            \item \textbf{Protocolo de paridade geracional}: demonstração prática de como diferenças de juiz distorcem comparações entre ciclos de modelos
+            \item \textbf{Subsídios educacionais}: identificação de barreiras concretas (como \textit{Construção de Rodovia} e falhas em \linguagem{C}) para apoiar Sistemas Tutores Inteligentes voltados à OBI \cite{priyanka2025development,peng2025enhancing}
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{Limitações e Ameaças à Validade}
+        \small
+        \begin{itemize}
+            \itemsep3pt
+            \item \textbf{Regime determinístico ($T = 0{,}0$, $\passat{1}$)}: avalia apenas uma submissão por condição, sem explorar diversidade amostral ($\passat{k}$ com $T > 0$)
+            \item \textbf{Recorte empírico e temporal}: restrito a três modelos atuais (e dois antecessores na interseção de 46 questões da PP5), sujeitos à descontinuação futura de APIs
+            \item \textbf{Possível contaminação de dados}: provas públicas da OBI (2016--2025) podem ter sido parcialmente vistas durante o pré-treinamento dos modelos
+            \item \textbf{Dependência de infraestrutura}: tempos de CPU no juiz local dependem da configuração de \textit{hardware} e versões de compiladores adotadas
+            \item \textbf{Sensibilidade do extrator}: seleção do maior bloco Markdown penalizou respostas multisseção no \textit{CoT Pólya}, evidenciando a necessidade de \textit{parser} ciente da linguagem-alvo
+        \end{itemize}
+    \end{frame}
+
+    \begin{frame}{Trabalhos Futuros}
+        \begin{columns}[c,onlytextwidth]
+            \begin{column}{0.53\textwidth}
+                \footnotesize
+                \begin{itemize}
+                    \itemsep2.5pt
+                    \item Expandir o \textit{benchmark} para outras competições (ICPC, Codeforces, IOI) e novos níveis da OBI
+                    \item Avaliar \textbf{$\passat{k}$ com variação de temperatura ($T > 0$)} para mensurar diversidade e ``criatividade'' das soluções
+                    \item Aprimorar o extrator de código (filtragem por identificador de linguagem e função principal) e combinar \textit{CoT Pólya} com exemplos \textit{Few-Shot}
+                    \item Incorporar \textbf{autocorreção iterativa} alimentada pelo veredito real do \texttt{JudgeService}
+                    \item Evoluir para uma \textbf{arquitetura multiagente baseada na Metodologia de Pólya}, com agentes especializados em cada etapa comunicando-se via protocolos definidos
+                \end{itemize}
+            \end{column}
+            \begin{column}{0.45\textwidth}
+                \centering
+                \resizebox{\linewidth}{!}{\input{figures/multiagente_polya.tex}}
+                \figsource{proposta de arquitetura multiagente guiada por Pólya \cite{polya1945}}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \bibliographpage
+
+    \QApage
+
+    % =================================================================
+    % Apêndice (slides de apoio após Referências e Q&A): Prompts
+    % =================================================================
+
+    \begin{frame}[fragile]{Prompt \textit{Zero-Shot} (\texttt{zero\_shot.txt})}{Apêndice · Prompts Utilizados}
+        \begin{tcolorbox}[enhanced, colback=vAzul!5, colframe=vAzul!70!black, boxrule=0.6pt, arc=3pt,
+            left=6pt, right=6pt, top=5pt, bottom=5pt,
+            title={\footnotesize\bfseries\color{white} \texttt{prompts/zero\_shot.txt} (PP1, PP2, PP3, PP4 e PP5)},
+            colbacktitle=vAzul!85!black]
+            \VerbatimInput[breaklines, breakanywhere, breaksymbolleft={}, fontsize=\scriptsize, baselinestretch=1.12]{prompts/zero_shot.txt}
+        \end{tcolorbox}
+        \figsource{variáveis \texttt{\{language\}} e \texttt{\{problem\}} preenchidas dinamicamente pelo \texttt{PromptBuilder}}
+    \end{frame}
+
+    \begin{frame}[fragile]{Prompt \textit{Few-Shot} em \linguagem{C} (1/4) -- Diretrizes}{Apêndice · Prompts Utilizados}
+        \begin{tcolorbox}[enhanced, colback=vTeal!5, colframe=vTeal!75!black, boxrule=0.6pt, arc=3pt,
+            left=6pt, right=6pt, top=3pt, bottom=3pt,
+            title={\footnotesize\bfseries\color{white} Diretrizes técnicas essenciais (\texttt{prompts/few\_shot\_c.txt}, l. 1--15)},
+            colbacktitle=vTeal!85!black]
+            \VerbatimInput[firstline=1, lastline=15, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\fontsize{5.5}{6.2}\selectfont, baselinestretch=0.95]{prompts/few_shot_c.txt}
+        \end{tcolorbox}
+    \end{frame}
+
+    \begin{frame}[fragile]{Prompt \textit{Few-Shot} em \linguagem{C} (2/4) -- Exemplo 1}{Apêndice · Prompts Utilizados}
+        \begin{columns}[T,onlytextwidth]
+            \begin{column}{0.48\textwidth}
+                \begin{tcolorbox}[enhanced, colback=vTeal!5, colframe=vTeal!75!black, boxrule=0.6pt, arc=3pt,
+                    left=5pt, right=5pt, top=4pt, bottom=4pt,
+                    title={\scriptsize\bfseries\color{white} Exemplo 1: I/O e Overflow (l. 16--28)},
+                    colbacktitle=vTeal!85!black]
+                    \VerbatimInput[firstline=16, lastline=28, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\scriptsize]{prompts/few_shot_c.txt}
+                \end{tcolorbox}
+            \end{column}
+            \begin{column}{0.50\textwidth}
+                \begin{tcolorbox}[enhanced, colback=vTeal!5, colframe=vTeal!75!black, boxrule=0.6pt, arc=3pt,
+                    left=5pt, right=5pt, top=4pt, bottom=4pt,
+                    title={\scriptsize\bfseries\color{white} Exemplo 1: Solução em C (l. 29--40)},
+                    colbacktitle=vTeal!85!black]
+                    \VerbatimInput[firstline=29, lastline=40, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\scriptsize]{prompts/few_shot_c.txt}
+                \end{tcolorbox}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}[fragile]{Prompt \textit{Few-Shot} em \linguagem{C} (3/4) -- Exemplo 2}{Apêndice · Prompts Utilizados}
+        \begin{columns}[T,onlytextwidth]
+            \begin{column}{0.45\textwidth}
+                \begin{tcolorbox}[enhanced, colback=vTeal!5, colframe=vTeal!75!black, boxrule=0.6pt, arc=3pt,
+                    left=5pt, right=5pt, top=3.5pt, bottom=3.5pt,
+                    title={\scriptsize\bfseries\color{white} Exemplo 2: Enunciado (l. 42--54)},
+                    colbacktitle=vTeal!85!black]
+                    \VerbatimInput[firstline=42, lastline=54, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\scriptsize]{prompts/few_shot_c.txt}
+                \end{tcolorbox}
+            \end{column}
+            \begin{column}{0.53\textwidth}
+                \begin{tcolorbox}[enhanced, colback=vTeal!5, colframe=vTeal!75!black, boxrule=0.6pt, arc=3pt,
+                    left=5pt, right=5pt, top=3.5pt, bottom=3.5pt,
+                    title={\scriptsize\bfseries\color{white} Exemplo 2: Solução em C (l. 55--78)},
+                    colbacktitle=vTeal!85!black]
+                    \VerbatimInput[firstline=55, lastline=78, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\fontsize{5.4}{6.0}\selectfont, baselinestretch=0.95]{prompts/few_shot_c.txt}
+                \end{tcolorbox}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}[fragile]{Prompt \textit{Few-Shot} em \linguagem{C} (4/4) -- Exemplo 3 e Fechamento}{Apêndice · Prompts Utilizados}
+        \begin{columns}[T,onlytextwidth]
+            \begin{column}{0.48\textwidth}
+                \begin{tcolorbox}[enhanced, colback=vTeal!5, colframe=vTeal!75!black, boxrule=0.6pt, arc=3pt,
+                    left=4.5pt, right=4.5pt, top=2pt, bottom=2pt,
+                    title={\scriptsize\bfseries\color{white} Exemplo 3: Grafos e Ordenação (l. 80--109)},
+                    colbacktitle=vTeal!85!black]
+                    \VerbatimInput[firstline=80, lastline=109, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\fontsize{4.4}{4.9}\selectfont, baselinestretch=0.86]{prompts/few_shot_c.txt}
+                \end{tcolorbox}
+            \end{column}
+            \begin{column}{0.50\textwidth}
+                \begin{tcolorbox}[enhanced, colback=vTeal!5, colframe=vTeal!75!black, boxrule=0.6pt, arc=3pt,
+                    left=4.5pt, right=4.5pt, top=2pt, bottom=2pt,
+                    title={\scriptsize\bfseries\color{white} Exemplo 3 (cont.) e Fechamento (l. 110--140)},
+                    colbacktitle=vTeal!85!black]
+                    \VerbatimInput[firstline=110, lastline=140, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\fontsize{4.4}{4.9}\selectfont, baselinestretch=0.86]{prompts/few_shot_c.txt}
+                \end{tcolorbox}
+            \end{column}
+        \end{columns}
+    \end{frame}
+
+    \begin{frame}[fragile]{Prompt \textit{Chain-of-Thought} -- Pólya (1/2)}{Apêndice · Prompts Utilizados}
+        \begin{tcolorbox}[enhanced, colback=vLaranja!5, colframe=vLaranja!80!black, boxrule=0.6pt, arc=3pt,
+            left=6pt, right=6pt, top=3pt, bottom=3pt,
+            title={\footnotesize\bfseries\color{white} Etapas 1 e 2: Compreensão e Planejamento (\texttt{prompts/chain\_of\_thought\_polya.txt}, l. 1--20)},
+            colbacktitle=vLaranja!85!black]
+            \VerbatimInput[firstline=1, lastline=20, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\fontsize{5.3}{6.0}\selectfont, baselinestretch=0.95]{prompts/chain_of_thought_polya.txt}
+        \end{tcolorbox}
+    \end{frame}
+
+    \begin{frame}[fragile]{Prompt \textit{Chain-of-Thought} -- Pólya (2/2)}{Apêndice · Prompts Utilizados}
+        \begin{tcolorbox}[enhanced, colback=vLaranja!5, colframe=vLaranja!80!black, boxrule=0.6pt, arc=3pt,
+            left=6pt, right=6pt, top=4pt, bottom=4pt,
+            title={\footnotesize\bfseries\color{white} Etapas 3 e 4: Codificação e Verificação (\texttt{prompts/chain\_of\_thought\_polya.txt}, l. 22--35)},
+            colbacktitle=vLaranja!85!black]
+            \VerbatimInput[firstline=22, lastline=35, breaklines, breakanywhere, breaksymbolleft={}, fontsize=\fontsize{6.0}{6.9}\selectfont]{prompts/chain_of_thought_polya.txt}
+        \end{tcolorbox}
+    \end{frame}
+
+\end{document}
